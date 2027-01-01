@@ -1,0 +1,474 @@
+{
+  "fixture_set": "x402-accepts-screen synthetic accepts fixtures",
+  "date": "2027-01-01",
+  "synthetic": true,
+  "note": "Synthetic accepts only - no real payees, assets, or payment payloads. Each case names its deciding_field and the expected screen/select result. Fields marked 'caller predicate' are decided by the predicate passed to select_accept, not by the screen itself; the screen decides only on extra.name and list order.",
+  "predicate_spec": "predicate is null or {field, op, value}; field may be dotted (extra.intro); amount compares numerically, other fields compare as-is (ISO-8601 strings lexicographically).",
+  "cases": [
+    {
+      "id": "gatewaywalletbatched-blocked-first",
+      "deciding_field": "extra.name",
+      "description": "Batched-settlement offer first: screen blocks it, exact offer behind it is selected.",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "Example USD Coin",
+            "version": "2"
+          }
+        }
+      ],
+      "predicate": null,
+      "expected": {
+        "outcome": "selected",
+        "selected_index": 1,
+        "usable_indices": [
+          1
+        ],
+        "blocked_indices": [
+          0
+        ],
+        "offered": 2
+      }
+    },
+    {
+      "id": "blocked-name-case-whitespace-variant",
+      "deciding_field": "extra.name",
+      "description": "Blocked-name matching is case- and whitespace-insensitive.",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "example-payee",
+          "extra": {
+            "name": " gatewaywalletbatched ",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "Example USD Coin",
+            "version": "2"
+          }
+        }
+      ],
+      "predicate": null,
+      "expected": {
+        "outcome": "selected",
+        "selected_index": 1,
+        "usable_indices": [
+          1
+        ],
+        "blocked_indices": [
+          0
+        ],
+        "offered": 2
+      }
+    },
+    {
+      "id": "first-usable-order-preserved",
+      "deciding_field": "accepts order (index)",
+      "description": "Two usable offers: the first usable in list order wins; screen preserves order.",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "A Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "B Coin",
+            "version": "2"
+          }
+        }
+      ],
+      "predicate": null,
+      "expected": {
+        "outcome": "selected",
+        "selected_index": 0,
+        "usable_indices": [
+          0,
+          2
+        ],
+        "blocked_indices": [
+          1
+        ],
+        "offered": 3
+      }
+    },
+    {
+      "id": "predicate-cap",
+      "deciding_field": "amount (caller predicate)",
+      "description": "Predicate amount<=500 applies after screening: first usable (900) is skipped, capped entry selected.",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "100",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "900",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "Example USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "100",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "Example USD Coin",
+            "version": "2"
+          }
+        }
+      ],
+      "predicate": {
+        "field": "amount",
+        "op": "<=",
+        "value": 500
+      },
+      "expected": {
+        "outcome": "selected",
+        "selected_index": 2,
+        "usable_indices": [
+          1,
+          2
+        ],
+        "blocked_indices": [
+          0
+        ],
+        "offered": 3
+      }
+    },
+    {
+      "id": "cheaper-second-not-chosen",
+      "deciding_field": "accepts order (index), not amount",
+      "description": "No predicate: a cheaper second entry is NOT chosen over the first usable; selection is not price-sorted.",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "500",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "Example USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "100",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "Example USD Coin",
+            "version": "2"
+          }
+        }
+      ],
+      "predicate": null,
+      "expected": {
+        "outcome": "selected",
+        "selected_index": 0,
+        "usable_indices": [
+          0,
+          1
+        ],
+        "blocked_indices": [],
+        "offered": 2
+      }
+    },
+    {
+      "id": "expiry-via-predicate",
+      "deciding_field": "expiresAt (caller predicate)",
+      "description": "The screen itself does not check expiry. A caller predicate expiresAt>2027-01-01T12:00:00Z skips the expired first entry.",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "Example USD Coin",
+            "version": "2"
+          },
+          "expiresAt": "2027-01-01T00:00:00Z"
+        },
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "Example USD Coin",
+            "version": "2"
+          },
+          "expiresAt": "2027-01-02T00:00:00Z"
+        }
+      ],
+      "predicate": {
+        "field": "expiresAt",
+        "op": ">",
+        "value": "2027-01-01T12:00:00Z"
+      },
+      "expected": {
+        "outcome": "selected",
+        "selected_index": 1,
+        "usable_indices": [
+          0,
+          1
+        ],
+        "blocked_indices": [],
+        "offered": 2
+      }
+    },
+    {
+      "id": "payto-case-exact-match",
+      "deciding_field": "payTo (caller predicate, case-sensitive)",
+      "description": "The screen does not normalise payTo. A predicate payTo=='example-payee' does not match 'Example-Payee'; exact-case entry selected.",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "Example-Payee",
+          "extra": {
+            "name": "Example USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "Example USD Coin",
+            "version": "2"
+          }
+        }
+      ],
+      "predicate": {
+        "field": "payTo",
+        "op": "==",
+        "value": "example-payee"
+      },
+      "expected": {
+        "outcome": "selected",
+        "selected_index": 1,
+        "usable_indices": [
+          0,
+          1
+        ],
+        "blocked_indices": [],
+        "offered": 2
+      }
+    },
+    {
+      "id": "intro-second-accept",
+      "deciding_field": "extra.intro (caller predicate)",
+      "description": "Intro-priced accept listed second: a predicate extra.intro==true targets it explicitly; without that predicate the first usable would win (see cheaper-second-not-chosen).",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "Example USD Coin",
+            "version": "2"
+          }
+        },
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "5000",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "Example USD Coin",
+            "version": "2",
+            "intro": true
+          }
+        }
+      ],
+      "predicate": {
+        "field": "extra.intro",
+        "op": "==",
+        "value": true
+      },
+      "expected": {
+        "outcome": "selected",
+        "selected_index": 1,
+        "usable_indices": [
+          0,
+          1
+        ],
+        "blocked_indices": [],
+        "offered": 2
+      }
+    },
+    {
+      "id": "missing-extra-usable",
+      "deciding_field": "extra.name (absent)",
+      "description": "No extra.name at all: not blocked, usable.",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "example-payee"
+        }
+      ],
+      "predicate": null,
+      "expected": {
+        "outcome": "selected",
+        "selected_index": 0,
+        "usable_indices": [
+          0
+        ],
+        "blocked_indices": [],
+        "offered": 1
+      }
+    },
+    {
+      "id": "empty-refusal",
+      "deciding_field": "accepts (empty list)",
+      "description": "Empty accepts: refuse to sign, offered=0.",
+      "accepts": [],
+      "predicate": null,
+      "expected": {
+        "outcome": "refused",
+        "selected_index": null,
+        "usable_indices": [],
+        "blocked_indices": [],
+        "offered": 0
+      }
+    },
+    {
+      "id": "blocked-only-refusal",
+      "deciding_field": "extra.name",
+      "description": "Every offer blocked: refuse to sign rather than sign a known-rejected offer, offered=1.",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "10000",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "GatewayWalletBatched",
+            "version": "2"
+          }
+        }
+      ],
+      "predicate": null,
+      "expected": {
+        "outcome": "refused",
+        "selected_index": null,
+        "usable_indices": [],
+        "blocked_indices": [
+          0
+        ],
+        "offered": 1
+      }
+    },
+    {
+      "id": "predicate-no-match-refusal",
+      "deciding_field": "amount (caller predicate)",
+      "description": "Usable offers exist but none satisfies the predicate cap: refuse, offered=1.",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "example-chain",
+          "asset": "EXAMPLE-USD",
+          "amount": "900",
+          "payTo": "example-payee",
+          "extra": {
+            "name": "Example USD Coin",
+            "version": "2"
+          }
+        }
+      ],
+      "predicate": {
+        "field": "amount",
+        "op": "<=",
+        "value": 500
+      },
+      "expected": {
+        "outcome": "refused",
+        "selected_index": null,
+        "usable_indices": [
+          0
+        ],
+        "blocked_indices": [],
+        "offered": 1
+      }
+    }
+  ]
+}
